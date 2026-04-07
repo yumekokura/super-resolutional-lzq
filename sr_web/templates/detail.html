@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>超分辨率详情</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #eef4ff, #f8fbff);
+            margin: 0;
+            padding: 0;
+            color: #333;
+            text-align: center;
+        }
+
+        .topbar {
+            width: 100%;
+            background: rgba(255,255,255,0.95);
+            box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(8px);
+        }
+
+        .topbar .title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .topbar .nav {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .topbar a {
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 1450px;
+            margin: 30px auto 50px;
+        }
+
+        h1 {
+            font-size: 32px;
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        .sub {
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        .best-box, .analysis-box {
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            padding: 22px;
+            margin: 20px auto;
+            width: 82%;
+            text-align: left;
+        }
+
+        .best-badge {
+            display: inline-block;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f59e0b, #f97316);
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .analysis-item {
+            background: #f8fbff;
+            padding: 14px 16px;
+            border-radius: 14px;
+        }
+
+        .analysis-item .label {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .analysis-item .value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .note-box {
+            background: #fff7ed;
+            color: #9a3412;
+            border: 1px solid #fed7aa;
+            padding: 14px 18px;
+            border-radius: 14px;
+            width: 82%;
+            margin: 18px auto 0;
+            text-align: left;
+            display: {% if record.scale_factor == 0 %}none{% else %}block{% endif %};
+        }
+
+        .row {
+            display: flex;
+            justify-content: flex-start;
+            gap: 16px;
+            margin-top: 20px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            padding: 10px 4px 16px;
+            scroll-behavior: smooth;
+        }
+
+        .row::-webkit-scrollbar { height: 8px; }
+        .row::-webkit-scrollbar-thumb {
+            background: #c7d2fe;
+            border-radius: 999px;
+        }
+
+        .card {
+            background: white;
+            padding: 14px;
+            border-radius: 18px;
+            width: 19%;
+            min-width: 240px;
+            max-width: 240px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            flex-shrink: 0;
+            transition: 0.2s;
+        }
+
+        .card.best {
+            border: 2px solid #f59e0b;
+            background: #fffaf0;
+        }
+
+        .card h3 {
+            margin-top: 4px;
+            margin-bottom: 12px;
+            font-size: 18px;
+            color: #1e293b;
+        }
+
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: contain;
+            background: #f8fafc;
+            border-radius: 12px;
+            display: block;
+            cursor: pointer;
+        }
+
+        .download-btn {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #10b981, #059669);
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        table {
+            margin: 20px auto 30px;
+            border-collapse: collapse;
+            width: 82%;
+            background: white;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        th, td {
+            border: 1px solid #eef2f7;
+            padding: 14px;
+        }
+
+        th {
+            background: linear-gradient(90deg, #2563eb, #4f46e5);
+            color: white;
+        }
+
+        .best-row {
+            background: #fff7ed;
+            font-weight: bold;
+        }
+
+        .back-link {
+            margin-top: 28px;
+        }
+
+        .back-link a {
+            display: inline-block;
+            text-decoration: none;
+            color: white;
+            background: linear-gradient(90deg, #2563eb, #4f46e5);
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            inset: 0;
+            background: rgba(0,0,0,0.82);
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .modal img {
+            max-width: 92vw;
+            max-height: 90vh;
+            border-radius: 16px;
+            background: white;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 18px;
+            right: 24px;
+            color: white;
+            font-size: 34px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        @media (max-width: 900px) {
+            table, .analysis-box, .best-box, .note-box { width: 98%; }
+            h1 { font-size: 28px; }
+            .topbar { padding: 16px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="title">图像超分辨率对比系统</div>
+    <div class="nav">
+        <a href="/">首页</a>
+        <a href="/history/">历史记录</a>
+        <a href="/logout/">退出登录</a>
+    </div>
+</div>
+
+<div class="container">
+    <h1>本次超分辨率处理详情</h1>
+    <div class="sub">创建时间：{{ record.created_at|date:"Y-m-d H:i:s" }}</div>
+
+    <div class="best-box">
+        <h2>最佳结果推荐</h2>
+        <div class="best-badge">
+            🏆 推荐模型：
+            {% if record.best_model == "srcnn" %}
+                SRCNN
+            {% elif record.best_model == "edsr" %}
+                EDSR
+            {% elif record.best_model == "swinir" %}
+                SwinIR
+            {% else %}
+                —
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="analysis-box">
+        <h2>图像分析</h2>
+        <div class="analysis-grid">
+            <div class="analysis-item">
+                <div class="label">原图尺寸</div>
+                <div class="value">
+                    {% if record.original_width and record.original_height %}
+                        {{ record.original_width }} × {{ record.original_height }}
+                    {% else %}
+                        未记录
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="analysis-item">
+                <div class="label">放大模式</div>
+                <div class="value">
+                    {% if record.scale_factor == 0 %}
+                        原比例（评估模式）
+                    {% elif record.scale_factor == 2 %}
+                        2× 放大
+                    {% elif record.scale_factor == 4 %}
+                        4× 放大
+                    {% else %}
+                        未记录
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="analysis-item">
+                <div class="label">输出尺寸</div>
+                <div class="value">
+                    {% if record.output_width and record.output_height %}
+                        {{ record.output_width }} × {{ record.output_height }}
+                    {% else %}
+                        未记录
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="analysis-item">
+                <div class="label">纹理复杂度</div>
+                <div class="value">
+                    {% if record.texture_score is not None %}
+                        {{ record.texture_score }}
+                    {% else %}
+                        未记录
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="analysis-item">
+                <div class="label">边缘强度</div>
+                <div class="value">
+                    {% if record.edge_score is not None %}
+                        {{ record.edge_score }}
+                    {% else %}
+                        未记录
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="analysis-item">
+                <div class="label">推荐倍率</div>
+                <div class="value">
+                    {% if record.recommended_scale %}
+                        {{ record.recommended_scale }}×
+                    {% else %}
+                        未记录
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="note-box">
+        当前为 <b>2× / 4× 真实放大模式</b>，由于没有真实高分辨率参考图，因此 <b>PSNR / SSIM 不参与评价</b>。此时更适合做视觉效果展示与系统功能演示。
+    </div>
+
+    <h2 style="margin-top: 36px;">结果图像对比</h2>
+    <div class="row">
+        <div class="card">
+            <h3>原图</h3>
+            <img src="/{{ record.original }}" onclick="openModal('/{{ record.original }}')">
+            <a class="download-btn" href="/{{ record.original }}" download>下载图片</a>
+        </div>
+
+        <div class="card">
+            <h3>Bicubic</h3>
+            <img src="/{{ record.bicubic }}" onclick="openModal('/{{ record.bicubic }}')">
+            <a class="download-btn" href="/{{ record.bicubic }}" download>下载图片</a>
+        </div>
+
+        <div class="card {% if record.best_model == 'srcnn' %}best{% endif %}">
+            <h3>SRCNN {% if record.best_model == 'srcnn' %}🏆{% endif %}</h3>
+            <img src="/{{ record.srcnn }}" onclick="openModal('/{{ record.srcnn }}')">
+            <a class="download-btn" href="/{{ record.srcnn }}" download>下载图片</a>
+        </div>
+
+        <div class="card {% if record.best_model == 'edsr' %}best{% endif %}">
+            <h3>EDSR {% if record.best_model == 'edsr' %}🏆{% endif %}</h3>
+            <img src="/{{ record.edsr }}" onclick="openModal('/{{ record.edsr }}')">
+            <a class="download-btn" href="/{{ record.edsr }}" download>下载图片</a>
+        </div>
+
+        <div class="card {% if record.best_model == 'swinir' %}best{% endif %}">
+            <h3>SwinIR {% if record.best_model == 'swinir' %}🏆{% endif %}</h3>
+            <img src="/{{ record.swinir }}" onclick="openModal('/{{ record.swinir }}')">
+            <a class="download-btn" href="/{{ record.swinir }}" download>下载图片</a>
+        </div>
+    </div>
+
+    <h2 style="margin-top: 36px;">性能指标对比</h2>
+    <table>
+        <tr>
+            <th>模型</th>
+            <th>PSNR</th>
+            <th>SSIM</th>
+            <th>时间(ms)</th>
+        </tr>
+        <tr class="{% if record.best_model == 'srcnn' %}best-row{% endif %}">
+            <td>SRCNN {% if record.best_model == 'srcnn' %}🏆{% endif %}</td>
+            <td>{% if record.psnr_srcnn is not None %}{{ record.psnr_srcnn }}{% else %}—{% endif %}</td>
+            <td>{% if record.ssim_srcnn is not None %}{{ record.ssim_srcnn }}{% else %}—{% endif %}</td>
+            <td>{% if record.time_srcnn is not None %}{{ record.time_srcnn }}{% else %}—{% endif %}</td>
+        </tr>
+        <tr class="{% if record.best_model == 'edsr' %}best-row{% endif %}">
+            <td>EDSR {% if record.best_model == 'edsr' %}🏆{% endif %}</td>
+            <td>{% if record.psnr_edsr is not None %}{{ record.psnr_edsr }}{% else %}—{% endif %}</td>
+            <td>{% if record.ssim_edsr is not None %}{{ record.ssim_edsr }}{% else %}—{% endif %}</td>
+            <td>{% if record.time_edsr is not None %}{{ record.time_edsr }}{% else %}—{% endif %}</td>
+        </tr>
+        <tr class="{% if record.best_model == 'swinir' %}best-row{% endif %}">
+            <td>SwinIR {% if record.best_model == 'swinir' %}🏆{% endif %}</td>
+            <td>{% if record.psnr_swinir is not None %}{{ record.psnr_swinir }}{% else %}—{% endif %}</td>
+            <td>{% if record.ssim_swinir is not None %}{{ record.ssim_swinir }}{% else %}—{% endif %}</td>
+            <td>{% if record.time_swinir is not None %}{{ record.time_swinir }}{% else %}—{% endif %}</td>
+        </tr>
+    </table>
+
+    <div class="back-link">
+        <a href="/history/">返回历史记录</a>
+    </div>
+</div>
+
+<div class="modal" id="imgModal" onclick="closeModal()">
+    <span class="modal-close">&times;</span>
+    <img id="modalImg" src="">
+</div>
+
+<script>
+function openModal(src) {
+    document.getElementById("modalImg").src = src;
+    document.getElementById("imgModal").style.display = "flex";
+}
+
+function closeModal() {
+    document.getElementById("imgModal").style.display = "none";
+}
+</script>
+
+</body>
+</html>

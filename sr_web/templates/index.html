@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>图像超分辨率对比系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #eef4ff, #f8fbff);
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        .topbar {
+            width: 100%;
+            background: rgba(255,255,255,0.95);
+            box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(8px);
+        }
+
+        .topbar .title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .topbar .nav {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .topbar a {
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .topbar a:hover { color: #1d4ed8; }
+
+        .container {
+            width: 92%;
+            max-width: 1450px;
+            margin: 30px auto 50px;
+        }
+
+        h1 {
+            margin-top: 10px;
+            margin-bottom: 12px;
+            font-size: 34px;
+            color: #1e293b;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin-bottom: 28px;
+            font-size: 16px;
+        }
+
+        .upload-panel {
+            background: rgba(255,255,255,0.96);
+            padding: 28px;
+            border-radius: 22px;
+            box-shadow: 0 10px 30px rgba(37,99,235,0.08);
+            margin-bottom: 30px;
+        }
+
+        .upload-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        input[type="file"], select {
+            background: #f8fbff;
+            padding: 12px;
+            border: 1px solid #d9dee8;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #2563eb, #4f46e5);
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 8px 18px rgba(37,99,235,0.16);
+        }
+
+        button:hover { transform: translateY(-1px); }
+
+        button:disabled {
+            background: #9bbcf3;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .tip {
+            margin-top: 14px;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .status {
+            margin-top: 16px;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .error { color: #dc2626; }
+        .success { color: #16a34a; }
+
+        .section-title {
+            margin-top: 36px;
+            margin-bottom: 14px;
+            font-size: 26px;
+            color: #1e293b;
+        }
+
+        .analysis-box, .best-box {
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            padding: 22px;
+            margin: 20px auto;
+            width: 82%;
+            text-align: left;
+            display: none;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .analysis-item {
+            background: #f8fbff;
+            padding: 14px 16px;
+            border-radius: 14px;
+        }
+
+        .analysis-item .label {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .analysis-item .value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .best-badge {
+            display: inline-block;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f59e0b, #f97316);
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .row {
+            display: flex;
+            justify-content: flex-start;
+            gap: 16px;
+            margin-top: 20px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            padding: 10px 4px 16px;
+            scroll-behavior: smooth;
+        }
+
+        .row::-webkit-scrollbar { height: 8px; }
+        .row::-webkit-scrollbar-thumb {
+            background: #c7d2fe;
+            border-radius: 999px;
+        }
+
+        .card {
+            background: white;
+            padding: 14px;
+            border-radius: 18px;
+            width: 19%;
+            min-width: 240px;
+            max-width: 240px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            flex-shrink: 0;
+            transition: 0.2s;
+        }
+
+        .card:hover { transform: translateY(-2px); }
+
+        .card h3 {
+            margin-top: 4px;
+            margin-bottom: 12px;
+            font-size: 18px;
+            color: #1e293b;
+        }
+
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: contain;
+            background: #f8fafc;
+            border-radius: 12px;
+            display: block;
+            cursor: pointer;
+        }
+
+        .download-btn {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #10b981, #059669);
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .record-link { margin-top: 20px; }
+
+        .record-link a {
+            display: inline-block;
+            text-decoration: none;
+            color: white;
+            background: linear-gradient(90deg, #10b981, #059669);
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            box-shadow: 0 8px 18px rgba(16,185,129,0.18);
+        }
+
+        table {
+            margin: 20px auto 30px;
+            border-collapse: collapse;
+            width: 82%;
+            background: white;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        th, td {
+            border: 1px solid #eef2f7;
+            padding: 14px;
+        }
+
+        th {
+            background: linear-gradient(90deg, #2563eb, #4f46e5);
+            color: white;
+        }
+
+        .best-row {
+            background: #fff7ed;
+            font-weight: bold;
+        }
+
+        .chart-box {
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin: 20px auto;
+            width: 82%;
+        }
+
+        canvas {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .empty-block {
+            color: #94a3b8;
+            margin-top: 20px;
+            width: 100%;
+            font-size: 15px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            inset: 0;
+            background: rgba(0,0,0,0.82);
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .modal img {
+            max-width: 92vw;
+            max-height: 90vh;
+            border-radius: 16px;
+            background: white;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 18px;
+            right: 24px;
+            color: white;
+            font-size: 34px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        @media (max-width: 900px) {
+            table, .chart-box, .analysis-box, .best-box { width: 98%; }
+            h1 { font-size: 28px; }
+            .topbar { padding: 16px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="title">图像超分辨率系统</div>
+    <div class="nav">
+        <a href="/">首页</a>
+        <a href="/history/">历史记录</a>
+        <a href="/logout/">退出登录</a>
+    </div>
+</div>
+
+<div class="container">
+    <h1>图像超分辨率对比系统</h1>
+    <p class="subtitle">支持 SRCNN / EDSR / SwinIR 模型对比、图像分析、最佳模型推荐与多倍率增强</p>
+
+    <div class="upload-panel">
+        <div class="upload-row">
+            <input type="file" id="file" accept="image/*">
+
+            <select id="scale">
+                <option value="1">原比例（评估模式）</option>
+                <option value="2">2× 放大（增强模式）</option>
+                <option value="4">4× 放大（增强模式）</option>
+            </select>
+
+            <button id="uploadBtn" onclick="upload()">开始处理</button>
+        </div>
+
+        <p class="tip">
+            原比例模式用于模型评估（显示 PSNR / SSIM），2× / 4× 模式用于实际增强展示（不显示客观指标）。
+        </p>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <div class="best-box" id="bestBox">
+        <div class="best-badge" id="bestModelBadge">🏆 推荐模型：—</div>
+    </div>
+
+    <div class="analysis-box" id="analysisBox">
+        <h2>图像分析</h2>
+        <div class="analysis-grid">
+            <div class="analysis-item">
+                <div class="label">原图尺寸</div>
+                <div class="value" id="originalSize">—</div>
+            </div>
+            <div class="analysis-item">
+                <div class="label">放大倍率</div>
+                <div class="value" id="scaleFactor">—</div>
+            </div>
+            <div class="analysis-item">
+                <div class="label">输出尺寸</div>
+                <div class="value" id="outputSize">—</div>
+            </div>
+            <div class="analysis-item">
+                <div class="label">纹理复杂度</div>
+                <div class="value" id="textureScore">—</div>
+            </div>
+            <div class="analysis-item">
+                <div class="label">边缘强度</div>
+                <div class="value" id="edgeScore">—</div>
+            </div>
+            <div class="analysis-item">
+                <div class="label">推荐倍率</div>
+                <div class="value" id="recommendedScale">—</div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title">图像对比结果</h2>
+    <div class="row" id="images">
+        <div class="empty-block">上传图片后将在此显示结果。</div>
+    </div>
+
+    <h2 class="section-title">客观指标对比</h2>
+    <table id="metrics">
+        <tr>
+            <th>模型</th>
+            <th>PSNR</th>
+            <th>SSIM</th>
+            <th>时间(ms)</th>
+        </tr>
+    </table>
+
+    <div class="record-link" id="recordLink"></div>
+
+    <div class="chart-box" id="psnrChartBox">
+        <h3>PSNR 对比</h3>
+        <canvas id="psnrChart"></canvas>
+    </div>
+
+    <div class="chart-box" id="ssimChartBox">
+        <h3>SSIM 对比</h3>
+        <canvas id="ssimChart"></canvas>
+    </div>
+
+    <div class="chart-box" id="timeChartBox">
+        <h3>推理时间对比</h3>
+        <canvas id="timeChart"></canvas>
+    </div>
+</div>
+
+<div class="modal" id="imgModal" onclick="closeModal()">
+    <span class="modal-close">&times;</span>
+    <img id="modalImg" src="">
+</div>
+
+<script>
+    let psnrChartInstance = null;
+    let ssimChartInstance = null;
+    let timeChartInstance = null;
+
+    function setStatus(text, cls="") {
+        const el = document.getElementById("status");
+        el.className = "status " + cls;
+        el.innerText = text;
+    }
+
+    function formatBestModel(name) {
+        if (!name) return "—";
+        const map = {
+            "srcnn": "SRCNN",
+            "edsr": "EDSR",
+            "swinir": "SwinIR",
+            "none": "—"
+        };
+        return map[name] || name.toUpperCase();
+    }
+
+    function openModal(src) {
+        document.getElementById("modalImg").src = src;
+        document.getElementById("imgModal").style.display = "flex";
+    }
+
+    function closeModal() {
+        document.getElementById("imgModal").style.display = "none";
+    }
+
+    function destroyCharts() {
+        if (psnrChartInstance) {
+            psnrChartInstance.destroy();
+            psnrChartInstance = null;
+        }
+        if (ssimChartInstance) {
+            ssimChartInstance.destroy();
+            ssimChartInstance = null;
+        }
+        if (timeChartInstance) {
+            timeChartInstance.destroy();
+            timeChartInstance = null;
+        }
+    }
+
+    function upload() {
+        let fileInput = document.getElementById("file");
+        let file = fileInput.files[0];
+        let scale = document.getElementById("scale").value;
+        let uploadBtn = document.getElementById("uploadBtn");
+
+        if (!file) {
+            setStatus("请先选择一张图片。", "error");
+            return;
+        }
+
+        let formData = new FormData();
+        formData.append("image", file);
+        formData.append("scale", scale);
+
+        uploadBtn.disabled = true;
+        setStatus("图片上传中，正在执行超分辨率推理，请稍候……");
+        document.getElementById("recordLink").innerHTML = "";
+
+        fetch("/api/sr/", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            uploadBtn.disabled = false;
+
+            if (data.error) {
+                setStatus(data.error, "error");
+                return;
+            }
+
+            setStatus("处理完成，结果已生成。", "success");
+
+            // 最佳模型：只有原比例模式显示
+            if (data.scale_factor == 1 && data.best_model && data.best_model !== "none") {
+                document.getElementById("bestBox").style.display = "block";
+                document.getElementById("bestModelBadge").innerText =
+                    `🏆 推荐模型：${formatBestModel(data.best_model)}`;
+            } else {
+                document.getElementById("bestBox").style.display = "none";
+            }
+
+            // 图像分析
+            document.getElementById("analysisBox").style.display = "block";
+            document.getElementById("originalSize").innerText = data.original_size || "—";
+            document.getElementById("scaleFactor").innerText = (data.scale_factor || 1) + "×";
+            document.getElementById("outputSize").innerText = data.output_size || "—";
+            document.getElementById("textureScore").innerText = data.texture_score ?? "—";
+            document.getElementById("edgeScore").innerText = data.edge_score ?? "—";
+            document.getElementById("recommendedScale").innerText =
+                (data.recommended_scale ? data.recommended_scale + "×" : "—");
+
+            // 图片展示
+            let html = `
+            <div class="card">
+                <h3>原图</h3>
+                <img src="${data.original}" onclick="openModal('${data.original}')">
+                <a class="download-btn" href="${data.original}" download>下载图片</a>
+            </div>
+            <div class="card">
+                <h3>Bicubic</h3>
+                <img src="${data.bicubic}" onclick="openModal('${data.bicubic}')">
+                <a class="download-btn" href="${data.bicubic}" download>下载图片</a>
+            </div>
+            <div class="card">
+                <h3>SRCNN</h3>
+                <img src="${data.srcnn}" onclick="openModal('${data.srcnn}')">
+                <a class="download-btn" href="${data.srcnn}" download>下载图片</a>
+            </div>
+            <div class="card">
+                <h3>EDSR</h3>
+                <img src="${data.edsr}" onclick="openModal('${data.edsr}')">
+                <a class="download-btn" href="${data.edsr}" download>下载图片</a>
+            </div>
+            <div class="card">
+                <h3>SwinIR</h3>
+                <img src="${data.swinir}" onclick="openModal('${data.swinir}')">
+                <a class="download-btn" href="${data.swinir}" download>下载图片</a>
+            </div>
+            `;
+            document.getElementById("images").innerHTML = html;
+
+            // 指标表格
+            let showMetrics = data.scale_factor == 1;
+
+            let table = `<tr><th>模型</th><th>PSNR</th><th>SSIM</th><th>时间(ms)</th></tr>`;
+            ["srcnn", "edsr", "swinir"].forEach(m => {
+                const isBest = (showMetrics && data.best_model === m) ? "best-row" : "";
+
+                table += `<tr class="${isBest}">
+                    <td>${m.toUpperCase()} ${(showMetrics && data.best_model === m) ? "🏆" : ""}</td>
+                    <td>${showMetrics && data.psnr[m] !== null ? data.psnr[m] : "—"}</td>
+                    <td>${showMetrics && data.ssim[m] !== null ? data.ssim[m] : "—"}</td>
+                    <td>${data.time[m]}</td>
+                </tr>`;
+            });
+
+            document.getElementById("metrics").innerHTML = table;
+
+            // 详情页链接
+            if (data.record_id) {
+                document.getElementById("recordLink").innerHTML =
+                    `<a href="/detail/${data.record_id}/">查看本次记录详情</a>`;
+            }
+
+            // 图表
+            destroyCharts();
+
+            let labels = ["SRCNN", "EDSR", "SwinIR"];
+            let showMetricsCharts = data.scale_factor == 1;
+
+            if (showMetricsCharts) {
+                document.getElementById("psnrChartBox").style.display = "block";
+                document.getElementById("ssimChartBox").style.display = "block";
+
+                psnrChartInstance = new Chart(document.getElementById("psnrChart"), {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'PSNR',
+                            data: labels.map(l => data.psnr[l.toLowerCase()])
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: true }
+                });
+
+                ssimChartInstance = new Chart(document.getElementById("ssimChart"), {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'SSIM',
+                            data: labels.map(l => data.ssim[l.toLowerCase()])
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: true }
+                });
+            } else {
+                document.getElementById("psnrChartBox").style.display = "none";
+                document.getElementById("ssimChartBox").style.display = "none";
+            }
+
+            document.getElementById("timeChartBox").style.display = "block";
+
+            timeChartInstance = new Chart(document.getElementById("timeChart"), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Time(ms)',
+                        data: labels.map(l => data.time[l.toLowerCase()])
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+        })
+        .catch(err => {
+            uploadBtn.disabled = false;
+            setStatus("请求失败，请检查后端是否正常运行。", "error");
+            console.error(err);
+        });
+    }
+</script>
+
+</body>
+</html>
